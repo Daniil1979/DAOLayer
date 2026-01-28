@@ -1,29 +1,28 @@
 package com.example.daolayer.repository;
 
-import com.example.daolayer.util.SqlReader;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Repository
 public class ProductRepository {
 
-    private final String FIND_PRODUCTS_BY_NAME_SQL = SqlReader.read("find_products_by_name.sql");
-
-    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
-
-    @Autowired
-    public ProductRepository(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
-        this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
-    }
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public List<String> getProductName(String name) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("name", name);
-        return namedParameterJdbcTemplate.queryForList(FIND_PRODUCTS_BY_NAME_SQL, params, String.class);
+        String jpql = """
+                SELECT o.productName
+                FROM Order o
+                JOIN o.customer c
+                WHERE LOWER(c.name) = LOWER(:name)
+                """;
+
+        TypedQuery<String> query = entityManager.createQuery(jpql, String.class);
+        query.setParameter("name", name);
+        return query.getResultList();
     }
 }
